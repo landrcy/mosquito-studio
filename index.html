@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23101318' stroke='%23d93848' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23d93848'/%3E%3C/svg%3E" />
+    <title>Aedes aegypti Mosquito — Photorealistic 3D Dissection Studio</title>
+  </head>
+  <body class="studio-dark">
+    <div class="app-shell">
+      <canvas id="gl-canvas" aria-label="Interactive 3D Aedes aegypti mosquito dissection viewer"></canvas>
+
+      <div id="loader-overlay" class="loader-overlay">
+        <div class="loader-card">
+          <div class="loader-spinner"></div>
+          <span>Preparing Macro Entomology Specimen &amp; PBR Maps…</span>
+        </div>
+      </div>
+
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-row">
+            <a href="https://landrcy.github.io/3d-studio/" class="hub-link" title="Back to 3D Studio Showcase Hub">← All Models</a>
+            <span class="dot"></span>
+            <h1>AEDES AEGYPTI</h1>
+            <span class="sub">Yellow Fever Mosquito · Female Macro Specimen · 6-Stylet Fascicle</span>
+          </div>
+          <p class="hint">Interactive Entomological Dissection &amp; Flight Kinematics · Drag to orbit · Scroll to zoom · Space to pause orbit</p>
+        </div>
+
+        <div class="top-actions">
+          <div class="seg-group" role="group" aria-label="Lighting studio mode">
+            <button id="btn-dark" class="seg-btn active" type="button">Dark</button>
+            <button id="btn-light" class="seg-btn" type="button">Daylight</button>
+            <button id="btn-blueprint" class="seg-btn" type="button">Blueprint</button>
+          </div>
+          <button id="btn-spin" class="pill-btn active" type="button" title="Toggle turntable orbit (Space)">• Orbit</button>
+          <button id="btn-inspector-toggle" class="pill-btn active" type="button" title="Toggle anatomical layers panel">Anatomy</button>
+          <button id="btn-reset" class="pill-btn" type="button" title="Reset camera & specimen">Reset</button>
+        </div>
+      </header>
+
+      <!-- Right Floating Anatomy Inspector -->
+      <aside id="inspector" class="inspector" aria-label="Anatomical layers inspector">
+        <div class="inspector-head">
+          <div>
+            <h2>ENTOMOLOGY LAYERS</h2>
+            <p>Click an organ system to spotlight · Toggle visibility</p>
+          </div>
+          <button id="btn-clear-focus" class="mini-btn" type="button" hidden>Show All</button>
+        </div>
+
+        <ul class="layer-list">
+          <li class="layer-item" data-part="0">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #4e1828"></span>
+              <span class="layer-text">
+                <strong>Head &amp; Compound Eyes</strong>
+                <small>Hexagonal ommatidia · Silvery vertex scales</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="1">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #3a3634"></span>
+              <span class="layer-text">
+                <strong>Antennae &amp; Maxillary Palps</strong>
+                <small>13-segment sensory flagellum · White-tipped palps</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="2">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #c98a3b"></span>
+              <span class="layer-text">
+                <strong>6-Stylet Piercing Proboscis</strong>
+                <small>Retracting labium · Labrum · Maxillae · Mandibles</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="3">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #e6ebf2"></span>
+              <span class="layer-text">
+                <strong>Thorax &amp; Lyre Scutum</strong>
+                <small>Silvery-white dorsal lyre · Gyroscopic halteres</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="4">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #88c5d8"></span>
+              <span class="layer-text">
+                <strong>Iridescent Veined Forewings</strong>
+                <small>Hyaline thin-film membrane · Scaled wing veins</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="5">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #9e1422"></span>
+              <span class="layer-text">
+                <strong>Abdomen &amp; Blood Meal</strong>
+                <small>8 banded tergites · Translucent expandable pleura</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="6">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #d0d5dd"></span>
+              <span class="layer-text">
+                <strong>6 White-Banded Legs</strong>
+                <small>Coxa · Femur · Tibia · 5-ringed tarsi &amp; claws</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+          <li class="layer-item" data-part="7">
+            <button class="layer-main" type="button">
+              <span class="swatch" style="background: #c74a58"></span>
+              <span class="layer-text">
+                <strong>Internal Organ Core</strong>
+                <small>Salivary glands · Dorsal heart · Midgut stomach</small>
+              </span>
+            </button>
+            <button class="vis-btn" type="button">On</button>
+          </li>
+        </ul>
+
+        <div class="detail-box">
+          <div id="detail-badge" class="detail-badge">AEDES AEGYPTI MACRO SPECIMEN</div>
+          <p id="detail-copy">
+            Female Yellow Fever Mosquito featuring macro chitin scales, diagnostic silvery-white lyre thorax, hexagonal compound ommatidia, translucent iridescent veined wings, and live blood meal engorgement.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Bottom Control Dock -->
+      <footer class="dock">
+        <div class="dock-top">
+          <span id="state-readout" class="state-readout">Standing Macro Specimen · Silvery-White Dorsal Lyre · Folded Iridescent Wings</span>
+          <div class="presets" role="group" aria-label="View presets">
+            <button id="btn-resting" class="preset-btn active" type="button">Resting</button>
+            <button id="btn-flight" class="preset-btn" type="button">In Flight</button>
+            <button id="btn-bloodfed" class="preset-btn" type="button">Blood-Fed</button>
+            <button id="btn-proboscis" class="preset-btn" type="button">Proboscis Macro</button>
+            <button id="btn-explode" class="preset-btn" type="button">Dissect</button>
+          </div>
+        </div>
+
+        <div class="sliders-row">
+          <label class="slider-wrap" for="sl-explode">
+            <span class="sl-label">Dissect</span>
+            <input id="sl-explode" type="range" min="0" max="100" value="0" />
+            <span id="val-explode" class="sl-val">0%</span>
+          </label>
+          <label class="slider-wrap" for="sl-blood">
+            <span class="sl-label">Blood Meal</span>
+            <input id="sl-blood" type="range" min="0" max="100" value="18" />
+            <span id="val-blood" class="sl-val">18%</span>
+          </label>
+          <label class="slider-wrap" for="sl-wing">
+            <span class="sl-label">Wingbeat</span>
+            <input id="sl-wing" type="range" min="0" max="100" value="0" />
+            <span id="val-wing" class="sl-val">Folded</span>
+          </label>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

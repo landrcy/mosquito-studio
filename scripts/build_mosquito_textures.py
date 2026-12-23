@@ -79,64 +79,55 @@ def make_roughness(gray: Image.Image, lo: float = 0.28, hi: float = 0.72) -> Ima
 def build_chitin_maps():
     dark_src = Image.open(os.path.join(ART_DIR, "mosquito_dark_chitin_1798002218486.jpg"))
     dark_tile = make_seamless(dark_src, 1024)
-    # Deepen slightly so obsidian chitin reads crisp under studio HDRI
-    dark_tile = ImageEnhance.Contrast(dark_tile).enhance(1.12)
+    # Lift brightness + micro-contrast so every individual ribbed chitin scale gleams clearly without crushing to black!
+    dark_tile = ImageEnhance.Brightness(dark_tile).enhance(1.48)
+    dark_tile = ImageEnhance.Contrast(dark_tile).enhance(1.18)
     dark_tile.save(os.path.join(TEX_DIR, "chitin_dark_diff.jpg"), quality=92)
     g = dark_tile.convert("L")
-    sobel_normal(g, 2.8).save(os.path.join(TEX_DIR, "chitin_dark_nor.jpg"), quality=90)
-    make_roughness(g, 0.24, 0.62).save(os.path.join(TEX_DIR, "chitin_dark_rough.jpg"), quality=88)
+    sobel_normal(g, 3.0).save(os.path.join(TEX_DIR, "chitin_dark_nor.jpg"), quality=90)
+    make_roughness(g, 0.34, 0.72).save(os.path.join(TEX_DIR, "chitin_dark_rough.jpg"), quality=88)
 
-    # Silvery-white scale tile derived from real macro striped scales (brightened cleanly)
+    # Silvery-white scale tile derived from real macro striped scales
     stripe_src = Image.open(os.path.join(ART_DIR, "mosquito_chitin_macro_1798002182754.jpg"))
     stripe_tile = make_seamless(stripe_src, 1024)
     stripe_tile.save(os.path.join(TEX_DIR, "chitin_stripe_diff.jpg"), quality=92)
     sg = stripe_tile.convert("L")
-    sobel_normal(sg, 2.6).save(os.path.join(TEX_DIR, "chitin_stripe_nor.jpg"), quality=90)
+    sobel_normal(sg, 2.8).save(os.path.join(TEX_DIR, "chitin_stripe_nor.jpg"), quality=90)
 
-    # Build pure silvery-white scale albedo from the texture microstructure
+    # Pure luminous silvery-white scale albedo preserving fine micro-ridges
     silver = Image.new("RGB", (1024, 1024))
     sp = sg.load()
     dp = silver.load()
     for y in range(1024):
         for x in range(1024):
-            # Map scale ridge shading into luminous metallic silver-white [205..252]
             v = sp[x, y] / 255.0
-            c = int(198 + 54 * (0.45 + 0.55 * v))
+            c = int(195 + 58 * (0.40 + 0.60 * v))
             dp[x, y] = (min(255, c), min(255, int(c * 1.005)), min(255, int(c * 1.02)))
     silver.save(os.path.join(TEX_DIR, "chitin_silver_diff.jpg"), quality=92)
 
     # ── CUSTOM UV-MAPPED AEDES AEGYPTI THORAX SCUTUM (ICONIC SILVERY-WHITE LYRE MARKING!) ──
-    # In our SphereGeometry rotated so poles sit along X (front=-X at u/v, dorsal top=+Y):
-    # Standard SphereGeometry UV: u in [0,1] wraps around Y axis (theta from +X -> +Z -> -X -> -Z -> +X)
-    # Wait: we'll map a clean cylindrical/planar dorsal-to-ventral UV on our custom sculpted Thorax mesh:
-    # u in [0, 1] = anterior (head, 0.0) -> posterior (scutellum, 1.0)
-    # v in [0, 1] = circumference around thorax axis: v=0.5 is DORSAL TOP (+Y), v=0.25 & v=0.75 are LEFT/RIGHT PLEURA, v=0/1 is VENTRAL!
     S = 1024
     thorax_mask = Image.new("L", (S, S), 0)
     draw = ImageDraw.Draw(thorax_mask)
 
-    # 1. Twin outer curved LYRE arcs on dorsal scutum (smooth continuous organic curve!)
     for side in (-1, 1):
         pts = []
         for i in range(80):
             t = i / 79.0
             u = 0.08 + t * 0.82
-            # Smooth continuous lyre contour: broad graceful anterior arch tapering smoothly toward scutellum
             bow = 0.048 + 0.095 * math.sin(math.pow(t, 0.76) * math.pi) * (1.0 - 0.30 * t)
             v = 0.50 + side * bow
             pts.append((u * S, v * S))
-        draw.line(pts, fill=255, width=20, joint="curve")
+        draw.line(pts, fill=255, width=22, joint="curve")
 
-        # 2. Twin fine parallel submedian silvery lines down dorsal centerline
         sub_pts = []
         for i in range(40):
             t = i / 39.0
             u = 0.14 + t * 0.68
             v = 0.50 + side * 0.022
             sub_pts.append((u * S, v * S))
-        draw.line(sub_pts, fill=240, width=9)
+        draw.line(sub_pts, fill=245, width=10)
 
-        # 3. Bold silvery-white pleural scale patches along the sides (exact match to Aedes aegypti reference!)
         pleural_spots = [
             (0.24, 0.50 + side * 0.21, 30, 22),
             (0.42, 0.50 + side * 0.26, 38, 24),
@@ -144,22 +135,20 @@ def build_chitin_maps():
             (0.72, 0.50 + side * 0.18, 28, 18),
             (0.35, 0.50 + side * 0.34, 30, 20),
             (0.55, 0.50 + side * 0.33, 32, 20),
-            (0.89, 0.50 + side * 0.055, 22, 16),  # Scutellum silvery lobes
+            (0.89, 0.50 + side * 0.055, 22, 16),
         ]
         for su, sv, rx, ry in pleural_spots:
             cx, cy = su * S, sv * S
             draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=250)
 
-    # Crisp individual-scale-modulated mask (dark chitin seams break up the silver edges naturally!)
-    thorax_mask = thorax_mask.filter(ImageFilter.GaussianBlur(radius=2.2))
+    thorax_mask = thorax_mask.filter(ImageFilter.GaussianBlur(radius=2.0))
     tm_px = thorax_mask.load()
     g_px = g.load()
     for y in range(S):
         for x in range(S):
             m = tm_px[x, y]
             if m > 4:
-                # Preserve dark outline seams between individual overlapping scales
-                scale_edge = min(1.0, max(0.0, (g_px[x, y] - 24) / 42.0))
+                scale_edge = min(1.0, max(0.0, (g_px[x, y] - 32) / 52.0))
                 tm_px[x, y] = int(m * (0.28 + 0.72 * scale_edge))
     thorax_diff = Image.composite(silver, dark_tile, thorax_mask)
     thorax_diff.save(os.path.join(TEX_DIR, "thorax_lyre_diff.jpg"), quality=93)
@@ -167,26 +156,26 @@ def build_chitin_maps():
     # ── BANDED TERGITE TEXTURE FOR EACH ABDOMINAL SEGMENT ──
     abd_mask = Image.new("L", (S, S), 0)
     ad = ImageDraw.Draw(abd_mask)
-    ad.rectangle((0, int(0.30 * S), int(0.20 * S), int(0.70 * S)), fill=250)
+    ad.rectangle((0, int(0.28 * S), int(0.22 * S), int(0.72 * S)), fill=250)
     for side in (-1, 1):
         cy = (0.50 + side * 0.24) * S
         ad.ellipse((int(0.10 * S), int(cy - 62), int(0.60 * S), int(cy + 62)), fill=255)
         cy2 = (0.50 + side * 0.38) * S
         ad.ellipse((int(0.18 * S), int(cy2 - 34), int(0.48 * S), int(cy2 + 34)), fill=220)
-    abd_mask = abd_mask.filter(ImageFilter.GaussianBlur(radius=2.6))
+    abd_mask = abd_mask.filter(ImageFilter.GaussianBlur(radius=2.4))
     am_px = abd_mask.load()
     for y in range(S):
         for x in range(S):
             m = am_px[x, y]
             if m > 4:
-                scale_edge = min(1.0, max(0.0, (g_px[x, y] - 24) / 42.0))
+                scale_edge = min(1.0, max(0.0, (g_px[x, y] - 32) / 52.0))
                 am_px[x, y] = int(m * (0.28 + 0.72 * scale_edge))
     abd_diff = Image.composite(silver, dark_tile, abd_mask)
     abd_diff.save(os.path.join(TEX_DIR, "abdomen_tergite_diff.jpg"), quality=93)
 
 
 def build_wing_rgba():
-    """Convert real microscope slide mosquito wing photo on white into crisp RGBA PNG + normal map."""
+    """Convert real microscope slide mosquito wing photo into crisp high-contrast RGBA PNG + normal map."""
     src = Image.open(os.path.join(ART_DIR, "mosquito_wing_macro_1798002187935.jpg")).convert("RGB")
     w, h = src.size
     px = src.load()
@@ -244,35 +233,36 @@ def build_wing_rgba():
             if is_bg[y][x]:
                 darkness = max(0.0, 1.0 - lum)
                 if darkness < 0.02:
-                    rpx[x, y] = (200, 195, 190, 0)
+                    rpx[x, y] = (170, 165, 160, 0)
                 else:
-                    a = min(230, int(darkness * 750))
-                    rpx[x, y] = (int(r * 0.8), int(g * 0.78), int(b * 0.75), a)
+                    a = min(245, int(darkness * 920))
+                    rpx[x, y] = (int(r * 0.55), int(g * 0.50), int(b * 0.46), a)
             else:
                 darkness = max(0.0, 1.0 - lum)
-                if darkness > 0.14:
-                    alpha = min(255, int(125 + darkness * 240))
-                    rr = max(0, int(r * 0.85))
-                    gg = max(0, int(g * 0.82))
-                    bb = max(0, int(b * 0.78))
+                if darkness > 0.11:
+                    # Rich crisp sepia-black scaled wing veins clearly legible in BOTH Daylight & Dark studios!
+                    alpha = min(255, int(170 + darkness * 240))
+                    rr = max(20, int(r * 0.62))
+                    gg = max(18, int(g * 0.56))
+                    bb = max(16, int(b * 0.50))
                     rpx[x, y] = (rr, gg, bb, alpha)
                     gpx[x, y] = max(0, min(255, int(128 + darkness * 125)))
                 else:
-                    alpha = int(58 + darkness * 340)
-                    rr = min(255, int(r * 0.90 + 18))
-                    gg = min(255, int(g * 0.92 + 20))
-                    bb = min(255, int(b * 0.95 + 24))
-                    rpx[x, y] = (rr, gg, bb, min(255, alpha))
+                    # Smoky pearlescent translucent membrane (visible over bright white AND dark obsidian!)
+                    alpha = int(76 + darkness * 420)
+                    rr = int(r * 0.78 + 14)
+                    gg = int(g * 0.80 + 18)
+                    bb = int(b * 0.84 + 22)
+                    rpx[x, y] = (min(255, rr), min(255, gg), min(255, bb), min(255, alpha))
                     gpx[x, y] = 128
 
     rgba.save(os.path.join(TEX_DIR, "wing_rgba.png"))
-    sobel_normal(gray_vein, 3.2).save(os.path.join(TEX_DIR, "wing_nor.jpg"), quality=90)
+    sobel_normal(gray_vein, 3.4).save(os.path.join(TEX_DIR, "wing_nor.jpg"), quality=90)
 
 
 def build_compound_eye_maps():
     """Analytically exact seamless equilateral hexagonal convex ommatidia lens array."""
     S = 512
-    # Equilateral hex lattice has row_pitch = col_pitch * sqrt(3)/2 => rows = round(cols / 0.866025)
     cols = 24
     rows = 28
     dx = S / cols
@@ -285,18 +275,9 @@ def build_compound_eye_maps():
     npx = norm.load()
     rpx = rough.load()
 
-    # Precompute all hex centers (including wrap-around copies for exact seamlessness)
-    centers = []
-    for ry in range(-1, rows + 2):
-        for rx in range(-1, cols + 2):
-            cx = (rx + (0.5 if (ry % 2) else 0.0)) * dx
-            cy = ry * dy
-            centers.append((cx, cy))
-
     hex_r = dx * 0.54
     for y in range(S):
         for x in range(S):
-            # Local grid lookup (only check 3x3 nearby cells!)
             gy = int(y / dy)
             gx = int(x / dx)
             best_d2 = 1e9
@@ -319,25 +300,23 @@ def build_compound_eye_maps():
 
             dist = math.sqrt(best_d2)
             t = min(1.0, dist / hex_r)
-            # Convex spherical microlens normal!
-            dome_k = 0.88
+            dome_k = 0.90
             nx = (best_dx / hex_r) * dome_k
             ny = -(best_dy / hex_r) * dome_k
             nz = math.sqrt(max(0.08, 1.0 - min(0.92, nx * nx + ny * ny)))
 
-            # Deep obsidian-burgundy iridescent ommatidium shading with crisp dark inter-facet groove
+            # Rich iridescent garnet-plum ommatidia domes (reads cleanly in both Dark & Daylight!)
             edge = max(0.0, min(1.0, (1.0 - t) * 4.5))
-            r_col = int(14 + 34 * edge)
-            g_col = int(8 + 16 * edge)
-            b_col = int(14 + 22 * edge)
+            r_col = int(28 + 68 * edge)
+            g_col = int(14 + 34 * edge)
+            b_col = int(28 + 52 * edge)
             dpx[x, y] = (r_col, g_col, b_col)
             npx[x, y] = (
                 int((nx * 0.5 + 0.5) * 255),
                 int((ny * 0.5 + 0.5) * 255),
                 int((nz * 0.5 + 0.5) * 255),
             )
-            # Glossy smooth center (0.12), matte dark crease between facets (0.68)
-            r_val = 0.12 + (1.0 - edge) * 0.56
+            r_val = 0.14 + (1.0 - edge) * 0.54
             rpx[x, y] = int(r_val * 255)
 
     diff.save(os.path.join(TEX_DIR, "eye_ommatidia_diff.jpg"), quality=94)

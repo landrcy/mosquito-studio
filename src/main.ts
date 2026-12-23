@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createMosquitoMaterials } from './mosquitoMaterials';
 import { MosquitoRig } from './mosquitoBuilder';
 import './styles.css';
@@ -8,44 +9,50 @@ import './styles.css';
 const LAYER_INFO: Record<number, { badge: string; copy: string }> = {
   0: {
     badge: 'LAYER 01 · HEAD CAPSULE & COMPOUND EYES',
-    copy: 'Dark chitin cranium with diagnostic silvery-white vertex stripe and twin kidney-shaped compound eyes composed of hundreds of convex hexagonal ommatidia lenses.',
+    copy: 'Sculpted chitin cranium with erect silvery vertex scales, recessed antennal sockets, and twin close-set reniform compound eyes composed of hundreds of convex hexagonal ommatidia lenses.',
   },
   1: {
     badge: 'LAYER 02 · ANTENNAE & MAXILLARY PALPS',
-    copy: '13-segment female sensory antennae with whorled chemoreceptor setae detecting CO₂ plumes and skin warmth, flanked by short dark maxillary palps with bright silvery-white tips.',
+    copy: '13-segment beaded female sensory antennae with curved chemoreceptor setae detecting CO₂ plumes and warmth, flanked by articulated maxillary palps tipped with snow-white scales.',
   },
   2: {
     badge: 'LAYER 03 · 6-STYLET PIERCING PROBOSCIS',
     copy: 'Scaly outer labium sheath bends back during feeding to expose 6 microscopic needles: the beveled labrum food canal, salivary hypopharynx, twin piercing mandibles, and serrated maxillae.',
   },
   3: {
-    badge: 'LAYER 04 · THORAX SCUTUM & HALTERES',
-    copy: 'Strongly arched muscular mesonotum bearing the iconic Aedes aegypti silvery-white dorsal lyre markings, lateral silver scale patches, trilobed scutellum, and vibrating gyroscopic halteres.',
+    badge: 'LAYER 04 · MULTI-SCLERITE THORAX & HALTERES',
+    copy: 'Arched mesonotum bearing the Aedes aegypti silvery-white dorsal lyre, antepronotum collar, pleural sclerite plates with breathing spiracles, trilobed scutellum, swept setae, and clubbed halteres.',
   },
   4: {
     badge: 'LAYER 05 · IRIDESCENT VEINED FOREWINGS',
-    copy: 'Aerodynamically cambered transparent hyaline wings mapped from real microscope wing venation with dark vein scales, posterior hair fringe, thin-film iridescence, and live figure-8 stroke.',
+    copy: 'Aerodynamically cambered transparent hyaline wings mapped from real microscope venation with 3D costal leading rib, dark scaled veins, posterior fringe, thin-film iridescence, and live figure-8 wingbeat.',
   },
   5: {
     badge: 'LAYER 06 · BANDED ABDOMEN & BLOOD MEAL',
-    copy: '8 telescoping black-and-white banded chitin tergites with triangular silver lateral spots over an expandable translucent pleural membrane that swells glowing ruby-crimson when blood-fed.',
+    copy: '8 overlapping dorsal tergites & matching ventral sternites with spiracular pores expanding cleanly over a pleated garnet-crimson pleural membrane as blood meal swells from 0% to 100%.',
   },
   6: {
-    badge: 'LAYER 07 · 6 WHITE-BANDED LEGS',
-    copy: 'Ultra-slender coxa-femur-tibia-tarsus leg chains featuring crisp snow-white tarsal bands (with pure white 5th hind tarsomere), tibial bristles, and upward-curled resting hind legs.',
+    badge: 'LAYER 07 · 6 CURVED WHITE-BANDED LEGS',
+    copy: 'Organically bowed coxa-trochanter-femur-tibia-tarsus leg chains with hinged knee condyles, crisp snow-white Aedes bands, tibial spurs & bristles, curved twin tarsal claws, and raised hind legs.',
   },
   7: {
     badge: 'LAYER 08 · INTERNAL ENTOMOLOGY ORGAN CORE',
-    copy: 'Paired 3-lobed anterior salivary glands, tubular dorsal heart & aorta, expandable midgut blood-digestion stomach, and segmented ventral nerve cord revealed on Dissect.',
+    copy: 'Brain & cibarial suction pump, striated indirect flight muscle bundles, acinar 3-lobed salivary glands, honey-amber nectar crops, tracheal-veined midgut, 5 coiled Malpighian tubules, dorsal heart, and double ventral nerve cord.',
   },
 };
 
 const DEFAULT_SPEC = {
   badge: 'AEDES AEGYPTI MACRO SPECIMEN',
-  copy: 'Female Yellow Fever Mosquito featuring macro chitin scales, diagnostic silvery-white lyre thorax, hexagonal compound ommatidia, translucent iridescent veined wings, and live blood meal engorgement.',
+  copy: 'Female Yellow Fever Mosquito featuring multi-sclerite chitin anatomy, silvery dorsal lyre, hexagonal compound ommatidia, iridescent veined wings, 6-stylet proboscis, and live blood meal engorgement.',
 };
 
 type LightingMode = 'dark' | 'light' | 'blueprint';
+
+function computeResponsiveFov(baseFov: number): number {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  // Expand vertical FOV automatically on portrait mobile screens (like iPhone!) so the entire mosquito & Dissect view stay in frame
+  return aspect < 1.0 ? Math.min(62, baseFov / Math.pow(aspect, 0.58)) : baseFov;
+}
 
 async function init() {
   const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement;
@@ -66,36 +73,52 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
 
-  // Hero 3/4 front-left studio angle framing head, silvery lyre thorax, banded legs & raised hind tarsi!
-  const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.04, 60);
+  const camera = new THREE.PerspectiveCamera(
+    computeResponsiveFov(34),
+    window.innerWidth / window.innerHeight,
+    0.04,
+    60
+  );
   camera.position.set(-4.95, 2.55, 6.25);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
-  controls.minDistance = 1.6;
-  controls.maxDistance = 14.0;
+  controls.minDistance = 1.5;
+  controls.maxDistance = 15.0;
   controls.enablePan = false;
-  controls.target.set(0.68, -0.06, 0);
+  controls.target.set(window.innerWidth > 900 ? 0.62 : 0.10, -0.06, 0);
 
-  // Real CC0 Studio HDRI reflections
+  // Instant synchronous studio softbox reflections (guarantees rich scale detail on Frame 0 & mobile GPUs!)
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  new RGBELoader().load('./assets/photo_studio_01_1k.hdr', (hdr) => {
-    const env = pmrem.fromEquirectangular(hdr);
-    scene.environment = env.texture;
-    scene.environmentIntensity = 1.18;
-    hdr.dispose();
-  });
+  const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = roomEnv.texture;
+  scene.environmentIntensity = 1.25;
 
-  // Softbox Key + Cool Entomology Rim + Warm Bounce
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.35);
+  new RGBELoader().load(
+    './assets/photo_studio_01_1k.hdr',
+    (hdr) => {
+      const env = pmrem.fromEquirectangular(hdr);
+      scene.environment = env.texture;
+      scene.environmentIntensity = 1.28;
+      hdr.dispose();
+      roomEnv.dispose();
+    },
+    undefined,
+    () => {
+      // Keep RoomEnvironment if HDR load is unavailable
+    }
+  );
+
+  // 360-degree balanced softbox lighting (zero pitch-black legs, eyes, or undersides from any angle!)
+  const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.25);
   keyLight.position.set(-4.5, 6.8, 5.2);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(isSoftwareGL ? 512 : 1024, isSoftwareGL ? 512 : 1024);
@@ -111,21 +134,21 @@ async function init() {
   keyLight.shadow.radius = isSoftwareGL ? 2.0 : 4.0;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd4ebff, 1.35);
-  rimLight.position.set(5.2, 3.8, -4.8);
+  const rimLight = new THREE.DirectionalLight(0xd8eeff, 1.55);
+  rimLight.position.set(5.4, 4.2, -5.0);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xffebd4, 0.65);
-  fillLight.position.set(1.0, -3.0, 4.2);
+  const fillLight = new THREE.DirectionalLight(0xffebd6, 1.15);
+  fillLight.position.set(-2.5, -2.5, -4.5);
   scene.add(fillLight);
 
-  const hemiLight = new THREE.HemisphereLight(0xf6f8fc, 0x181c22, 0.42);
+  const hemiLight = new THREE.HemisphereLight(0xf8faff, 0x454e5d, 0.88);
   scene.add(hemiLight);
 
   // Studio floor contact shadow plane + Blueprint reticle
   const shadowPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 20),
-    new THREE.ShadowMaterial({ opacity: 0.30 })
+    new THREE.ShadowMaterial({ opacity: 0.28 })
   );
   shadowPlane.rotation.x = -Math.PI / 2;
   shadowPlane.position.y = -1.105;
@@ -161,7 +184,7 @@ async function init() {
     activePreset: 'resting',
     camLerp: false,
     camGoalPos: new THREE.Vector3(-4.95, 2.55, 6.25),
-    camGoalTarget: new THREE.Vector3(0.68, -0.06, 0),
+    camGoalTarget: new THREE.Vector3(window.innerWidth > 900 ? 0.62 : 0.10, -0.06, 0),
   };
 
   const layerVis = [true, true, true, true, true, true, true, true];
@@ -463,6 +486,7 @@ async function init() {
   });
 
   window.addEventListener('resize', () => {
+    camera.fov = computeResponsiveFov(34);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -506,7 +530,7 @@ async function init() {
     renderer.render(scene, camera);
 
     if (isSoftwareGL) {
-      window.setTimeout(() => requestAnimationFrame(animate), 65);
+      window.setTimeout(() => requestAnimationFrame(animate), 100);
     } else {
       requestAnimationFrame(animate);
     }

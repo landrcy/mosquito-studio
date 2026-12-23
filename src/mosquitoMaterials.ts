@@ -37,7 +37,20 @@ function loadTex(
   maxAniso: number,
   clamp = false
 ): THREE.Texture {
-  const tex = loader.load(url);
+  const tex = loader.load(
+    url,
+    (loaded) => {
+      loaded.needsUpdate = true;
+    },
+    undefined,
+    () => {
+      const sep = url.includes('?') ? '&' : '?';
+      loader.load(`${url}${sep}t=${Date.now()}`, (retried) => {
+        tex.image = retried.image;
+        tex.needsUpdate = true;
+      });
+    }
+  );
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
@@ -51,32 +64,52 @@ export function createMosquitoMaterials(
   maxAnisoOverride?: number
 ): MosquitoMaterials {
   const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
   const maxAniso = maxAnisoOverride ?? renderer.capabilities.getMaxAnisotropy();
 
-  const darkDiff = loadTex(loader, './assets/textures/chitin_dark_diff.jpg', true, 2, 2, maxAniso);
-  const darkNor = loadTex(loader, './assets/textures/chitin_dark_nor.jpg', false, 2, 2, maxAniso);
-  const darkRough = loadTex(loader, './assets/textures/chitin_dark_rough.jpg', false, 2, 2, maxAniso);
+  const darkDiff = loadTex(loader, './assets/textures/chitin_dark_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const darkNor = loadTex(loader, './assets/textures/chitin_dark_nor.jpg?v=3', false, 2, 2, maxAniso);
+  const darkRough = loadTex(loader, './assets/textures/chitin_dark_rough.jpg?v=3', false, 2, 2, maxAniso);
 
-  const silverDiff = loadTex(loader, './assets/textures/chitin_silver_diff.jpg', true, 2, 2, maxAniso);
-  const stripeNor = loadTex(loader, './assets/textures/chitin_stripe_nor.jpg', false, 2, 2, maxAniso);
+  const silverDiff = loadTex(loader, './assets/textures/chitin_silver_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const silverNor = loadTex(loader, './assets/textures/chitin_silver_nor.jpg?v=3', false, 2, 2, maxAniso);
 
-  const thoraxDiff = loadTex(loader, './assets/textures/thorax_lyre_diff.jpg', true, 1, 1, maxAniso, true);
-  const tergiteDiff = loadTex(loader, './assets/textures/abdomen_tergite_diff.jpg', true, 1, 1, maxAniso, true);
+  // Exact 1:1 UV-aligned thorax & tergite normal/roughness maps (matches diffuse scale layout pixel-for-pixel!)
+  const thoraxDiff = loadTex(loader, './assets/textures/thorax_lyre_diff.jpg?v=3', true, 1, 1, maxAniso, true);
+  const thoraxNor = loadTex(loader, './assets/textures/thorax_lyre_nor.jpg?v=3', false, 1, 1, maxAniso, true);
+  const thoraxRough = loadTex(loader, './assets/textures/thorax_lyre_rough.jpg?v=3', false, 1, 1, maxAniso, true);
 
-  const eyeDiff = loadTex(loader, './assets/textures/eye_ommatidia_diff.jpg', true, 3, 3, maxAniso);
-  const eyeNor = loadTex(loader, './assets/textures/eye_ommatidia_nor.jpg', false, 3, 3, maxAniso);
-  const eyeRough = loadTex(loader, './assets/textures/eye_ommatidia_rough.jpg', false, 3, 3, maxAniso);
+  const tergiteDiff = loadTex(loader, './assets/textures/abdomen_tergite_diff.jpg?v=3', true, 1, 1, maxAniso, true);
+  const tergiteNor = loadTex(loader, './assets/textures/abdomen_tergite_nor.jpg?v=3', false, 1, 1, maxAniso, true);
+  const tergiteRough = loadTex(loader, './assets/textures/abdomen_tergite_rough.jpg?v=3', false, 1, 1, maxAniso, true);
 
-  const wingRGBA = loadTex(loader, './assets/textures/wing_rgba.png', true, 1, 1, maxAniso, true);
-  const wingNor = loadTex(loader, './assets/textures/wing_nor.jpg', false, 1, 1, maxAniso, true);
+  const eyeDiff = loadTex(loader, './assets/textures/eye_ommatidia_diff.jpg?v=3', true, 3, 3, maxAniso);
+  const eyeNor = loadTex(loader, './assets/textures/eye_ommatidia_nor.jpg?v=3', false, 3, 3, maxAniso);
+  const eyeRough = loadTex(loader, './assets/textures/eye_ommatidia_rough.jpg?v=3', false, 3, 3, maxAniso);
+
+  const wingRGBA = loadTex(loader, './assets/textures/wing_rgba.png?v=3', true, 1, 1, maxAniso, true);
+  const wingNor = loadTex(loader, './assets/textures/wing_nor.jpg?v=3', false, 1, 1, maxAniso, true);
+
+  // Museum biological tissue PBR packs (blood pleura, striated flight muscles, cellular organs, helical tracheae)
+  const bloodDiff = loadTex(loader, './assets/textures/blood_pleura_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const bloodNor = loadTex(loader, './assets/textures/blood_pleura_nor.jpg?v=3', false, 2, 2, maxAniso);
+
+  const muscleDiff = loadTex(loader, './assets/textures/muscle_fibers_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const muscleNor = loadTex(loader, './assets/textures/muscle_fibers_nor.jpg?v=3', false, 2, 2, maxAniso);
+
+  const organDiff = loadTex(loader, './assets/textures/organ_tissue_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const organNor = loadTex(loader, './assets/textures/organ_tissue_nor.jpg?v=3', false, 2, 2, maxAniso);
+
+  const tracheaDiff = loadTex(loader, './assets/textures/trachea_spiral_diff.jpg?v=3', true, 4, 1, maxAniso);
+  const tracheaNor = loadTex(loader, './assets/textures/trachea_spiral_nor.jpg?v=3', false, 4, 1, maxAniso);
 
   // DoubleSide on sculpted open/hollow exoskeleton plates guarantees looking inside from ANY angle
   // never causes parts to turn invisible! Balanced matte-velvet scale roughness avoids plastic glare.
   const thoraxLyre = new THREE.MeshStandardMaterial({
     map: thoraxDiff,
-    normalMap: darkNor,
-    normalScale: new THREE.Vector2(1.55, 1.55),
-    roughnessMap: darkRough,
+    normalMap: thoraxNor,
+    normalScale: new THREE.Vector2(1.95, 1.95),
+    roughnessMap: thoraxRough,
     color: new THREE.Color(0xffffff),
     roughness: 0.56,
     metalness: 0.10,
@@ -86,9 +119,9 @@ export function createMosquitoMaterials(
   const chitinDark = new THREE.MeshStandardMaterial({
     map: darkDiff,
     normalMap: darkNor,
-    normalScale: new THREE.Vector2(1.25, 1.25),
+    normalScale: new THREE.Vector2(1.75, 1.75),
     roughnessMap: darkRough,
-    color: new THREE.Color(0xf4ece4),
+    color: new THREE.Color(0xf6efe8),
     roughness: 0.50,
     metalness: 0.12,
   });
@@ -98,18 +131,18 @@ export function createMosquitoMaterials(
 
   const chitinSilver = new THREE.MeshStandardMaterial({
     map: silverDiff,
-    normalMap: stripeNor,
-    normalScale: new THREE.Vector2(0.95, 0.95),
-    color: new THREE.Color(0xf7f9fc),
-    roughness: 0.38,
+    normalMap: silverNor,
+    normalScale: new THREE.Vector2(1.65, 1.65),
+    color: new THREE.Color(0xf9fbff),
+    roughness: 0.42,
     metalness: 0.16,
   });
 
   const tergiteBanded = new THREE.MeshStandardMaterial({
     map: tergiteDiff,
-    normalMap: darkNor,
-    normalScale: new THREE.Vector2(1.35, 1.35),
-    roughnessMap: darkRough,
+    normalMap: tergiteNor,
+    normalScale: new THREE.Vector2(1.85, 1.85),
+    roughnessMap: tergiteRough,
     color: new THREE.Color(0xffffff),
     roughness: 0.52,
     metalness: 0.10,
@@ -118,7 +151,10 @@ export function createMosquitoMaterials(
 
   // Warm brown-amber flexible chitin membrane for articular knee/coxa joints & spiracle rims
   const jointMembrane = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0x5c4638),
+    map: darkDiff,
+    normalMap: darkNor,
+    normalScale: new THREE.Vector2(1.0, 1.0),
+    color: new THREE.Color(0x9a755d),
     roughness: 0.48,
     metalness: 0.08,
   });
@@ -126,9 +162,9 @@ export function createMosquitoMaterials(
   const compoundEye = new THREE.MeshStandardMaterial({
     map: eyeDiff,
     normalMap: eyeNor,
-    normalScale: new THREE.Vector2(2.4, 2.4),
+    normalScale: new THREE.Vector2(2.6, 2.6),
     roughnessMap: eyeRough,
-    color: new THREE.Color(0x7c6872),
+    color: new THREE.Color(0x88727c),
     metalness: 0.28,
     roughness: 0.20,
   });
@@ -136,7 +172,7 @@ export function createMosquitoMaterials(
   const wingMembrane = new THREE.MeshPhysicalMaterial({
     map: wingRGBA,
     normalMap: wingNor,
-    normalScale: new THREE.Vector2(0.75, 0.75),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     transparent: true,
     alphaTest: 0.02,
     depthWrite: false,
@@ -150,14 +186,15 @@ export function createMosquitoMaterials(
     clearcoatRoughness: 0.14,
   });
 
-  // Opaque deep glossy garnet-crimson with subtle normal grain (zero depth-sort disappearance glitches!)
+  // Opaque deep glossy pleated garnet-crimson blood pleura with dark capillary striations!
   const bloodAbdomen = new THREE.MeshPhysicalMaterial({
-    normalMap: darkNor,
-    normalScale: new THREE.Vector2(0.28, 0.28),
-    color: new THREE.Color(0x3a2420),
-    emissive: new THREE.Color(0x0a0102),
-    emissiveIntensity: 0.16,
-    roughness: 0.22,
+    map: bloodDiff,
+    normalMap: bloodNor,
+    normalScale: new THREE.Vector2(1.45, 1.45),
+    color: new THREE.Color(0x9a5c54),
+    emissive: new THREE.Color(0x140204),
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
     metalness: 0.04,
     clearcoat: 0.72,
     clearcoatRoughness: 0.16,
@@ -165,86 +202,119 @@ export function createMosquitoMaterials(
   });
 
   const styletAmber = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xd29444),
+    map: tracheaDiff,
+    normalMap: tracheaNor,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    color: new THREE.Color(0xdca04c),
     roughness: 0.24,
     metalness: 0.30,
   });
 
   const labrumCanal = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xd6893c),
+    map: tracheaDiff,
+    normalMap: tracheaNor,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    color: new THREE.Color(0xdc8f40),
     roughness: 0.20,
     metalness: 0.24,
   });
 
   const halterePale = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xe2d6be),
-    roughness: 0.50,
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    color: new THREE.Color(0xebe0c8),
+    roughness: 0.48,
     metalness: 0.06,
   });
 
   const setaeMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0x3b312a),
-    roughness: 0.58,
+    map: darkDiff,
+    color: new THREE.Color(0x52443a),
+    roughness: 0.56,
     metalness: 0.08,
   });
 
-  // Museum-grade anatomical organ dissection palette
+  // Museum-grade anatomical organ dissection palette — EVERY organ richly textured with biological maps!
   const organBrain = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xebd8ae),
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(1.35, 1.35),
+    color: new THREE.Color(0xf4e1b8),
     roughness: 0.36,
     metalness: 0.04,
   });
 
   const organMuscle = new THREE.MeshStandardMaterial({
-    normalMap: stripeNor,
-    normalScale: new THREE.Vector2(1.1, 1.1),
-    color: new THREE.Color(0xc7896a),
-    roughness: 0.48,
+    map: muscleDiff,
+    normalMap: muscleNor,
+    normalScale: new THREE.Vector2(1.85, 1.85),
+    color: new THREE.Color(0xffffff),
+    roughness: 0.46,
     metalness: 0.05,
   });
 
   const organSalivary = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xe2e8dc),
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(1.5, 1.5),
+    color: new THREE.Color(0xecf2e6),
     roughness: 0.26,
     metalness: 0.08,
   });
 
   const organCrop = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xd9a85b),
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    color: new THREE.Color(0xe6b462),
     roughness: 0.28,
     metalness: 0.06,
   });
 
   const organHeart = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xc8524e),
+    map: muscleDiff,
+    normalMap: muscleNor,
+    normalScale: new THREE.Vector2(1.3, 1.3),
+    color: new THREE.Color(0xd8625e),
     roughness: 0.30,
     metalness: 0.06,
   });
 
   const organMidgut = new THREE.MeshStandardMaterial({
-    normalMap: darkNor,
-    normalScale: new THREE.Vector2(0.55, 0.55),
-    color: new THREE.Color(0x7c2026),
+    map: bloodDiff,
+    normalMap: bloodNor,
+    normalScale: new THREE.Vector2(1.4, 1.4),
+    color: new THREE.Color(0xbd444c),
     emissive: new THREE.Color(0x1c0306),
-    emissiveIntensity: 0.30,
+    emissiveIntensity: 0.28,
     roughness: 0.24,
     metalness: 0.05,
   });
 
   const organMalpighian = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xd4a442),
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    color: new THREE.Color(0xe2b24a),
     roughness: 0.38,
     metalness: 0.08,
   });
 
   const organTrachea = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xd2dce6),
-    roughness: 0.34,
+    map: tracheaDiff,
+    normalMap: tracheaNor,
+    normalScale: new THREE.Vector2(1.75, 1.75),
+    color: new THREE.Color(0xe4edf6),
+    roughness: 0.32,
     metalness: 0.22,
   });
 
   const organNerve = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xeadb88),
+    map: organDiff,
+    normalMap: organNor,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    color: new THREE.Color(0xf2e496),
     roughness: 0.36,
     metalness: 0.06,
   });
@@ -296,12 +366,12 @@ export function createMosquitoMaterials(
     side: THREE.DoubleSide,
   });
 
-  const emptyPleura = new THREE.Color(0x3c2724);
-  const fullRuby = new THREE.Color(0x6c0812);
-  const emptyEmissive = new THREE.Color(0x060102);
-  const fullEmissive = new THREE.Color(0x2c0207);
-  const amberCol = new THREE.Color(0xd6893c);
-  const bloodLabrumCol = new THREE.Color(0x9e121e);
+  const emptyPleura = new THREE.Color(0x88645e);
+  const fullRuby = new THREE.Color(0xf2646c);
+  const emptyEmissive = new THREE.Color(0x0c0204);
+  const fullEmissive = new THREE.Color(0x38050a);
+  const amberCol = new THREE.Color(0xe09542);
+  const bloodLabrumCol = new THREE.Color(0xc4202e);
 
   function updateBloodAppearance(bloodLevel: number) {
     const b = Math.max(0, Math.min(1, bloodLevel));

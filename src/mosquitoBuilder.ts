@@ -232,6 +232,14 @@ export class MosquitoRig {
   private legPivots: { group: THREE.Group; side: number; pairIdx: number; basePos: THREE.Vector3 }[] = [];
   private antennaPivots: THREE.Group[] = [];
 
+  // 6 independently separating internal organ groups on Dissect/Explode
+  private organBrainGrp = new THREE.Group();
+  private organMuscleGrp = new THREE.Group();
+  private organSalivaryGrp = new THREE.Group();
+  private organDigestiveGrp = new THREE.Group();
+  private organHeartGrp = new THREE.Group();
+  private organNerveTracheaGrp = new THREE.Group();
+
   private meshesByLayer = new Map<number, THREE.Mesh[]>();
   private layerVis = [true, true, true, true, true, true, true, true];
   private focusedLayer = -1;
@@ -259,7 +267,7 @@ export class MosquitoRig {
     this.buildSixBandedLegs();     // Layer 6
     this.buildInternalOrgans();    // Layer 7
 
-    // Merge static geometry per material inside each rigid assembly for silky 60fps & fast WebGL!
+    // Merge static geometry per material inside each rigid sub-assembly for silky 60fps & 42+ separating structures!
     mergeGroupByMaterial(this.layers[0]);
     for (const ant of this.antennaPivots) mergeGroupByMaterial(ant);
     mergeGroupByMaterial(this.layers[1], this.antennaPivots);
@@ -273,7 +281,12 @@ export class MosquitoRig {
       mergeGroupByMaterial(seg.sternite);
     }
     for (const lp of this.legPivots) mergeGroupByMaterial(lp.group);
-    mergeGroupByMaterial(this.layers[7], [this.midgutOrganMesh]);
+    mergeGroupByMaterial(this.organBrainGrp);
+    mergeGroupByMaterial(this.organMuscleGrp);
+    mergeGroupByMaterial(this.organSalivaryGrp);
+    mergeGroupByMaterial(this.organDigestiveGrp, [this.midgutOrganMesh]);
+    mergeGroupByMaterial(this.organHeartGrp);
+    mergeGroupByMaterial(this.organNerveTracheaGrp);
 
     for (let i = 0; i < 8; i++) {
       const list = this.meshesByLayer.get(i)!;
@@ -1083,11 +1096,19 @@ export class MosquitoRig {
     }
   }
 
-  // ── LAYER 7: MUSEUM-GRADE ENTOMOLOGICAL INTERNAL ORGAN CORE (BRAIN, FLIGHT MUSCLES, ACINAR SALIVARY GLANDS, NECTAR CROPS, VEINED MIDGUT, MALPIGHIAN TUBULES, CHAMBERED HEART & TRACHEA!) ──
+  // ── LAYER 7: MUSEUM-GRADE ENTOMOLOGICAL INTERNAL ORGAN CORE (6 SEPARATELY EXPLODING BIOLOGICAL SYSTEMS!) ──
   private buildInternalOrgans(): void {
     const g = this.layers[7];
+    g.add(
+      this.organBrainGrp,
+      this.organMuscleGrp,
+      this.organSalivaryGrp,
+      this.organDigestiveGrp,
+      this.organHeartGrp,
+      this.organNerveTracheaGrp
+    );
 
-    // 1. Supraesophageal Brain + Paired Optic Lobes + Muscular Cibarial Suction Pump (Head/Neck core!)
+    // 1. Supraesophageal Brain + Paired Optic Lobes + Muscular Cibarial Suction Pump
     const brain = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), this.materials.organBrain);
     brain.scale.set(0.95, 0.85, 1.35);
     brain.position.set(-0.74, 0.12, 0);
@@ -1096,39 +1117,36 @@ export class MosquitoRig {
     cibarium.position.set(-0.82, 0.03, 0);
     brain.userData.noShadow = true;
     cibarium.userData.noShadow = true;
-    g.add(brain, cibarium);
+    this.organBrainGrp.add(brain, cibarium);
 
-    // 2. Striated Thoracic Indirect Flight Muscle Bundles (Dorsal-Longitudinal + Dorsoventral power muscles!)
+    // 2. Striated Thoracic Indirect Flight Muscle Bundles
     for (const side of [-1, 1]) {
       for (let b = 0; b < 3; b++) {
-        // Dorsal longitudinal flight muscle bundles running front-to-back inside thorax
         const dlm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.48, 6, 10), this.materials.organMuscle);
         dlm.rotation.z = Math.PI / 2 - 0.08;
         dlm.position.set(-0.02, 0.36 + (b - 1) * 0.075, side * (0.065 + (b === 1 ? 0.02 : 0)));
         dlm.userData.noShadow = true;
-        g.add(dlm);
+        this.organMuscleGrp.add(dlm);
       }
-      // Vertical dorsoventral wing-depressor muscle pillars flanking the longitudinal core
       for (const mx of [-0.14, 0.12]) {
         const dvm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.24, 5, 8), this.materials.organMuscle);
         dvm.position.set(mx, 0.26, side * 0.155);
         dvm.rotation.x = side * 0.18;
         dvm.userData.noShadow = true;
-        g.add(dvm);
+        this.organMuscleGrp.add(dvm);
       }
     }
 
-    // 3. Paired 3-Lobed Acinar (Grape-Clustered!) Salivary Glands in Prothorax + Branching Ducts!
+    // 3. Paired 3-Lobed Acinar (Grape-Clustered!) Salivary Glands + Ducts
     for (const side of [-1, 1]) {
       for (let l = 0; l < 3; l++) {
         const yOff = (l - 1) * 0.055;
         const zOff = side * (0.10 + (l === 1 ? 0.025 : 0));
-        // 4 clustered translucent secretory acini spheres per lobe!
         for (let a = 0; a < 4; a++) {
           const acinus = new THREE.Mesh(new THREE.SphereGeometry(0.024 - a * 0.002, 8, 6), this.materials.organSalivary);
           acinus.position.set(-0.34 - a * 0.036, 0.16 + yOff + Math.sin(a * 1.4) * 0.012, zOff + (a % 2 === 0 ? 0.008 : -0.008));
           acinus.userData.noShadow = true;
-          g.add(acinus);
+          this.organSalivaryGrp.add(acinus);
         }
       }
       const duct = makeSegmentMesh(
@@ -1140,25 +1158,24 @@ export class MosquitoRig {
         6
       );
       duct.userData.noShadow = true;
-      g.add(duct);
+      this.organSalivaryGrp.add(duct);
     }
 
-    // 4. Translucent Honey-Amber Ventral & Dorsal Nectar Crop Diverticula + Muscular Cardia Valve
+    // 4. Translucent Honey-Amber Nectar Crops, Esophagus, Ribbed Midgut Stomach, Malpighian Tubules & Hindgut
     const cropMain = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), this.materials.organCrop);
     cropMain.scale.set(1.85, 0.82, 0.78);
     cropMain.position.set(0.56, 0.06, 0);
     cropMain.rotation.z = -0.22;
     cropMain.userData.noShadow = true;
-    g.add(cropMain);
+    this.organDigestiveGrp.add(cropMain);
     for (const side of [-1, 1]) {
       const dorsalCrop = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), this.materials.organCrop);
       dorsalCrop.scale.set(1.5, 0.85, 0.85);
       dorsalCrop.position.set(0.46, 0.22, side * 0.065);
       dorsalCrop.userData.noShadow = true;
-      g.add(dorsalCrop);
+      this.organDigestiveGrp.add(dorsalCrop);
     }
 
-    // Esophagus linking cibarium -> cardia -> midgut
     const esophCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.78, 0.04, 0),
       new THREE.Vector3(-0.12, 0.18, 0),
@@ -1167,9 +1184,8 @@ export class MosquitoRig {
     ]);
     const esoph = makeTaperedCurvedTube(esophCurve, 0, 1, (t) => 0.016 + t * 0.012, this.materials.organHeart, 16, 7);
     esoph.userData.noShadow = true;
-    g.add(esoph);
+    this.organDigestiveGrp.add(esoph);
 
-    // 5. Sculpted Organically-Ribbed Midgut Blood-Digestion Stomach + Silvery Tracheal Capillary Wrap!
     const midgutGeom = makeDorsalSculptedShell(18, 16, (u, phi) => {
       const x = (u - 0.5) * 0.90;
       const env = Math.pow(Math.sin(Math.max(0.0, Math.min(1.0, u)) * Math.PI), 0.65);
@@ -1181,7 +1197,6 @@ export class MosquitoRig {
     this.midgutOrganMesh.rotation.z = -0.24;
     this.midgutOrganMesh.userData.noShadow = true;
 
-    // Silvery Tracheal Oxygenating Capillaries wrapping gracefully around the Midgut stomach!
     for (let k = 0; k < 4; k++) {
       const tx = -0.24 + k * 0.16;
       const tr = new THREE.Mesh(new THREE.TorusGeometry(0.148, 0.0055, 5, 16), this.materials.organTrachea);
@@ -1191,9 +1206,8 @@ export class MosquitoRig {
       tr.userData.noShadow = true;
       this.midgutOrganMesh.add(tr);
     }
-    g.add(this.midgutOrganMesh);
+    this.organDigestiveGrp.add(this.midgutOrganMesh);
 
-    // 6. Five Coiled Golden-Amber Malpighian Excretory Tubules winding at Midgut-Hindgut junction!
     for (let m = 0; m < 5; m++) {
       const baseAng = (m / 5) * Math.PI * 2;
       const mPts: THREE.Vector3[] = [];
@@ -1205,10 +1219,9 @@ export class MosquitoRig {
       }
       const tub = makeTaperedCurvedTube(new THREE.CatmullRomCurve3(mPts), 0, 1, () => 0.0075, this.materials.organMalpighian, 14, 5);
       tub.userData.noShadow = true;
-      g.add(tub);
+      this.organDigestiveGrp.add(tub);
     }
 
-    // Hindgut & Rectal Ampulla with 6 Rectal Papillae
     const hindCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(1.68, -0.08, 0),
       new THREE.Vector3(1.92, -0.14, 0),
@@ -1216,9 +1229,9 @@ export class MosquitoRig {
     ]);
     const hindgut = makeTaperedCurvedTube(hindCurve, 0, 1, (t) => 0.022 + Math.sin(t * Math.PI) * 0.026, this.materials.organHeart, 10, 7);
     hindgut.userData.noShadow = true;
-    g.add(hindgut);
+    this.organDigestiveGrp.add(hindgut);
 
-    // 7. Chambered Peristaltic Dorsal Heart Vessel + Paired Alary Muscle Fans!
+    // 5. Chambered Peristaltic Dorsal Heart Vessel
     const heartCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.62, 0.20, 0),
       new THREE.Vector3(-0.08, 0.56, 0),
@@ -1228,9 +1241,9 @@ export class MosquitoRig {
     ]);
     const aorta = makeTaperedCurvedTube(heartCurve, 0, 1, (t) => 0.016 + 0.011 * Math.sin(t * Math.PI * 12) * (t > 0.35 ? 1 : 0.2), this.materials.organHeart, 28, 7);
     aorta.userData.noShadow = true;
-    g.add(aorta);
+    this.organHeartGrp.add(aorta);
 
-    // 8. Double-Cord Ventral Nerve Chain + Sculpted Thoracic & Abdominal Ganglia + Silvery Tracheal Trunks!
+    // 6. Double-Cord Ventral Nerve Chain + 7 Ganglia + Silvery Breathing Tracheal Trunks
     const nerveCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.74, 0.06, 0),
       new THREE.Vector3(-0.10, 0.08, 0),
@@ -1242,9 +1255,8 @@ export class MosquitoRig {
       const cordPts = [0, 0.25, 0.5, 0.75, 1].map((t) => nerveCurve.getPoint(t).add(new THREE.Vector3(0, 0, side * 0.012)));
       const cord = makeTaperedCurvedTube(new THREE.CatmullRomCurve3(cordPts), 0, 1, () => 0.0065, this.materials.organNerve, 18, 5);
       cord.userData.noShadow = true;
-      g.add(cord);
+      this.organNerveTracheaGrp.add(cord);
 
-      // Longitudinal Silvery Main Tracheal Breathing Trunks along both flanks
       const trachPts = [
         new THREE.Vector3(-0.56, 0.22, side * 0.12),
         new THREE.Vector3(0.02, 0.30, side * 0.18),
@@ -1254,7 +1266,7 @@ export class MosquitoRig {
       ];
       const trunk = makeTaperedCurvedTube(new THREE.CatmullRomCurve3(trachPts), 0, 1, (t) => 0.012 * (1 - t * 0.35), this.materials.organTrachea, 18, 6);
       trunk.userData.noShadow = true;
-      g.add(trunk);
+      this.organNerveTracheaGrp.add(trunk);
     }
 
     for (let i = 0; i < 7; i++) {
@@ -1263,7 +1275,7 @@ export class MosquitoRig {
       gang.scale.set(1.2, 0.85, 1.3);
       gang.position.copy(p);
       gang.userData.noShadow = true;
-      g.add(gang);
+      this.organNerveTracheaGrp.add(gang);
     }
   }
 
@@ -1324,39 +1336,53 @@ export class MosquitoRig {
     this.wingPhase = (this.wingPhase + dt * visualWingHz * Math.PI * 2) % (Math.PI * 200);
 
     const hoverBob = flight * (0.42 + Math.sin(this.wingPhase * 0.5) * 0.045);
-    this.bodyHoverGroup.position.y = hoverBob + explodeAmt * 0.18;
+    this.bodyHoverGroup.position.y = hoverBob + explodeAmt * 0.22;
 
-    // 1. RADIAL ENTOMOLOGICAL DISSECTION / EXPLODE (clean museum balance!)
+    // 1. MULTI-PART ENTOMOLOGICAL DISSECTION (42+ INDIVIDUALLY SEPARATING STRUCTURES!)
     const e = explodeAmt;
-    this.layers[0].position.set(-e * 0.78, e * 0.22, 0);
-    this.layers[1].position.set(-e * 1.12, e * 0.48, 0);
-    this.layers[2].position.set(-e * 0.88, -e * 0.14, 0);
-    this.layers[3].position.set(0, e * 0.44, 0);
-    this.layers[4].position.set(e * 0.15, e * 0.88, 0);
-    this.layers[5].position.set(e * 1.02, 0.0, 0);
-    this.layers[6].position.set(0, -e * 0.34, 0);
-    this.layers[7].position.set(0, 0.02 * e, 0);
+    this.layers[0].position.set(-e * 0.88, e * 0.24, 0);
+    this.layers[1].position.set(-e * 1.38, e * 0.58, 0);
+    this.layers[2].position.set(-e * 1.12, -e * 0.16, 0);
+    this.layers[3].position.set(0, e * 0.68, 0);
+    this.layers[4].position.set(e * 0.18, e * 1.12, 0);
+    this.layers[5].position.set(e * 0.96, 0.0, 0);
+    this.layers[6].position.set(0, -e * 0.42, 0);
+    this.layers[7].position.set(0, 0, 0);
 
-    // 2. PROBOSCIS 6-STYLET FASCICLE RETRACTION & FAN-OUT
+    // 6 Internal Organ Systems fan out cleanly inside the exposed cavity!
+    this.organBrainGrp.position.set(-e * 0.46, e * 0.28, 0);
+    this.organMuscleGrp.position.set(0, e * 0.34, 0);
+    this.organSalivaryGrp.position.set(-e * 0.24, -e * 0.30, e * 0.26);
+    this.organDigestiveGrp.position.set(e * 0.26, -e * 0.12, 0);
+    this.organHeartGrp.position.set(e * 0.22, e * 0.44, 0);
+    this.organNerveTracheaGrp.position.set(e * 0.12, -e * 0.52, 0);
+
+    // 2. PROBOSCIS 6-STYLET FASCICLE RETRACTION & WIDE DRAMATIC FAN-OUT
     const open = Math.max(proboscisOpen, Math.min(1, e * 1.25));
-    this.labiumBasePivot.rotation.z = open * 0.52;
-    this.labiumDistalPivot.rotation.z = -open * 0.94;
-    for (const st of this.stylets) {
+    this.labiumBasePivot.rotation.z = open * 0.56;
+    this.labiumDistalPivot.rotation.z = -open * 0.98;
+    const fanBoost = 1.0 + e * 0.65;
+    for (let i = 0; i < this.stylets.length; i++) {
+      const st = this.stylets[i];
       st.mesh.visible = open > 0.02;
-      st.mesh.position.set(0, st.spreadY * open, st.spreadZ * open);
-      st.mesh.rotation.y = st.spreadZ * open * 1.4;
-      st.mesh.rotation.z = -st.spreadY * open * 0.95;
+      st.mesh.position.set(-e * (0.06 + i * 0.03), st.spreadY * open * fanBoost, st.spreadZ * open * fanBoost);
+      st.mesh.rotation.y = st.spreadZ * open * 1.65;
+      st.mesh.rotation.z = -st.spreadY * open * 1.15;
     }
 
-    // 3. IRIDESCENT WINGS & GYROSCOPIC HALTERES
+    // 3. IRIDESCENT WINGS & GYROSCOPIC HALTERES (individual left/right lateral separation!)
     const flap = flight > 0.01 ? Math.sin(this.wingPhase) * 0.62 * flight : 0;
     const pitch = flight > 0.01 ? Math.cos(this.wingPhase) * 0.26 * flight : 0;
-    const spreadY = 0.08 + flight * 1.16 + e * 0.52;
-    const restPitchZ = -0.14 * (1 - flight) + e * 0.10;
+    const spreadY = 0.08 + flight * 1.16 + e * 0.58;
+    const restPitchZ = -0.14 * (1 - flight) + e * 0.14;
 
+    this.wingLeftPivot.position.set(0.14, 0.55 + e * 0.16, -0.22 - e * 0.42);
+    this.wingRightPivot.position.set(0.14, 0.55 + e * 0.16, 0.22 + e * 0.42);
     this.wingLeftPivot.rotation.set(-0.08 * (1 - flight) + flap, spreadY, restPitchZ + pitch);
     this.wingRightPivot.rotation.set(0.08 * (1 - flight) - flap, -spreadY, restPitchZ + pitch);
 
+    this.haltereLeftPivot.position.set(0.46 + e * 0.16, 0.34 + e * 0.18, -0.23 - e * 0.34);
+    this.haltereRightPivot.position.set(0.46 + e * 0.16, 0.34 + e * 0.18, 0.23 + e * 0.34);
     const haltOsc = flight > 0.01 ? -Math.sin(this.wingPhase) * 0.55 * flight : 0;
     this.haltereLeftPivot.rotation.x = haltOsc;
     this.haltereRightPivot.rotation.x = -haltOsc;
@@ -1367,7 +1393,7 @@ export class MosquitoRig {
       this.antennaPivots[1].rotation.z = -antBreath * 0.8;
     }
 
-    // 4. BLOOD MEAL ENGORGEMENT (DORSAL TERGITES LIFT + VENTRAL STERNITES DROP CLEANLY OVER SWOLLEN GARNET PLEURA!)
+    // 4. BLOOD MEAL ENGORGEMENT + 16 TELESCOPING DORSAL TERGITE & VENTRAL STERNITE ARMOR PLATES!
     const b = Math.max(0, Math.min(1, bloodLevel));
     this.bloodSacMesh.scale.set(
       0.86 + b * 0.26,
@@ -1382,28 +1408,29 @@ export class MosquitoRig {
       0.76 + b * 1.05
     );
 
-    for (const seg of this.abdSegments) {
-      const spreadX = (seg.basePos.x - 1.35) * b * 0.07;
-      // Dorsal tergite lifts smoothly over top of swollen abdomen
-      const tergLift = seg.bellyWeight * b * 0.11;
+    this.abdSegments.forEach((seg, sIdx) => {
+      const spreadX = (seg.basePos.x - 1.35) * (b * 0.07 + e * 0.38);
+      const stepWave = (0.55 + 0.45 * seg.bellyWeight) * e;
+      // 8 Dorsal tergites lift & telescope cleanly above the blood sac
+      const tergLift = seg.bellyWeight * b * 0.11 + stepWave * 0.58 + (sIdx % 2) * e * 0.08;
       seg.tergite.position.set(seg.basePos.x + spreadX, seg.basePos.y + tergLift, 0);
       seg.tergite.scale.set(1.0, 1.0 + seg.bellyWeight * b * 0.18, 1.0 + seg.bellyWeight * b * 0.38);
 
-      // Ventral sternite drops smoothly along the underside belly of the expanding blood sac!
-      const sternDrop = -seg.bellyWeight * b * 0.25;
+      // 8 Ventral sternites drop & telescope cleanly below the blood sac
+      const sternDrop = -seg.bellyWeight * b * 0.25 - stepWave * 0.56 - (sIdx % 2) * e * 0.06;
       seg.sternite.position.set(seg.basePos.x + spreadX, seg.basePos.y + sternDrop, 0);
       seg.sternite.scale.set(1.0, 1.0 + seg.bellyWeight * b * 0.22, 1.0 + seg.bellyWeight * b * 0.38);
-    }
+    });
 
-    // 5. SIX CURVED BANDED LEGS
+    // 5. ALL 6 INDIVIDUAL WHITE-BANDED LEGS FAN OUT DRAMATICALLY FROM THORACIC SOCKETS
     for (const lp of this.legPivots) {
       const tuckX = lp.side * flight * (lp.pairIdx === 0 ? -0.18 : lp.pairIdx === 1 ? -0.22 : -0.14);
       const tuckZ = flight * (lp.pairIdx === 0 ? 0.56 : lp.pairIdx === 1 ? 0.44 : -0.16);
       lp.group.rotation.set(tuckX, 0, tuckZ);
       lp.group.position.set(
-        lp.basePos.x + (lp.pairIdx - 1) * e * 0.22,
-        lp.basePos.y,
-        lp.basePos.z + lp.side * e * 0.30
+        lp.basePos.x + (lp.pairIdx - 1) * e * 0.48,
+        lp.basePos.y - e * 0.18,
+        lp.basePos.z + lp.side * e * 0.72
       );
     }
   }
